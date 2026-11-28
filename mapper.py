@@ -28,10 +28,10 @@ MAPPING = {
     "button3": lambda: mac.type_text("/smallsteps", enter=True),
     "knob1":   lambda: mac.hotkey("return"),               # Enter
     "knob2":   lambda: (mac.hotkey("tab"), time.sleep(0.05), mac.hotkey("return")),   # Tab, then Enter
+    "knob3":   lambda: mac.hotkey("opt+space"),            # Option+Space
 }
 # Controls that act as a held key: down = press, keep holding = auto-repeat, up = release.
 HOLD = {
-    "knob3": "space",
 }
 TURN = {
     "knob1": lambda d: mac.hotkey("down" if d > 0 else "up"),   # arrow keys (right = down)

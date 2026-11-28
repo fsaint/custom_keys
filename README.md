@@ -35,7 +35,7 @@ person's setup; treat it as an example.
 | Button 1 / 2 / 3 | Type a fixed phrase and press Enter |
 | Big knob (knob 2) | Turn: previous / next tab (Cmd+{ / Cmd+}). Press: Tab, then Enter |
 | Small knob (knob 1) | Turn: Up / Down arrow. Press: Enter |
-| Small knob (knob 3) | Turn: scroll. Press: Space, repeating while held |
+| Small knob (knob 3) | Turn: scroll. Press: Option+Space |
 
 There are three tables:
 
