@@ -28,19 +28,32 @@ prints a warning at startup if the permission is missing.
 Edit the tables at the top of `mapper.py`, then restart it. The mapping in this repo is one
 person's setup; treat it as an example.
 
+The three plain buttons pick a **mode**. Each mode repaints the six LCD keys and can change what
+the knobs do. The mapper starts in the mode named by `START_MODE`.
+
+| Button | Mode | Keys 1–6 | Knobs |
+|---|---|---|---|
+| 1 | Claude Code | Four typed phrases followed by Enter; keys 5–6 are free | Shared |
+| 2 | Just Share | Copy / Paste / Screenshot area, then three global hotkeys of a share app (Ctrl+Cmd+C / V / S) | Shared |
+| 3 | Editor (placeholder) | Split / Delete / Play / Undo / Redo / Export. Shortcuts are unverified guesses for CapCut | Own: see below |
+
+Shared knob behaviour, used by any mode that does not override it:
+
 | Control | Action |
 |---|---|
-| Key 1 / 2 / 3 | Copy / Paste / Screenshot an area to the clipboard |
-| Key 4 / 5 / 6 | Three global hotkeys of a share app (Ctrl+Cmd+C / V / S) |
-| Button 1 / 2 / 3 | Type a fixed phrase and press Enter |
 | Big knob (knob 2) | Turn: previous / next tab (Cmd+{ / Cmd+}). Press: Tab, then Enter |
 | Small knob (knob 1) | Turn: Up / Down arrow. Press: Enter |
 | Small knob (knob 3) | Turn: scroll. Press: Option+Space |
 
-There are three tables:
+In Editor mode the big knob steps one frame (Left / Right) and plays or pauses on press, knob 1
+moves between cuts (Up / Down), and knob 3 zooms the timeline (Cmd+= / Cmd+-).
 
-- `MAPPING`: what a press does. LCD keys take `(label, color, action)`; the label is drawn on
-  the key, or pass an image path instead. Buttons and knob presses take just an action.
+The tables:
+
+- `MODES`: one entry per button. `keys` maps `key1`..`key6` to `(label, color, action)`; the
+  label is drawn on the key, or pass an image path instead. Keys left out stay blank. Optional
+  `press`, `turn` and `hold` entries override the shared knob tables for that mode.
+- `KNOB_PRESS`: what a knob press does.
 - `TURN`: what a knob notch does. The function gets `+1` (right) or `-1` (left).
 - `HOLD`: controls that behave like a held keyboard key. Down presses the key, holding repeats
   it using the system Key Repeat settings, up releases it.
@@ -218,5 +231,5 @@ deck.run(handle)        # blocks; Ctrl-C to stop
 
 - Knob acceleration: the knobs send one event per notch with no magnitude, so speed has to be
   derived from how close together the events arrive.
-- Tap versus long-press, and pages (3 pages × 6 keys) switched by a button.
+- Tap versus long-press.
 - LCD keys whose image updates to show state.
