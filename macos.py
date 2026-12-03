@@ -200,3 +200,108 @@ def flip_tab(default_browser: str = "Google Chrome") -> None:
 
 def copy_text(text: str) -> None:
     subprocess.run(["pbcopy"], input=text, text=True)
+
+
+def exit_and_close_iterm_tab(wait: float = 2.0) -> None:
+    """Type /exit into the focused iTerm session, then close that same tab after `wait` seconds.
+
+    The session id is captured first, so switching windows during the wait cannot close the
+    wrong tab. Runs in a thread so the deck stays responsive while it waits.
+    """
+    if frontmost_app() != "iTerm2":
+        return
+    sid = osascript('tell application "iTerm2" to id of current session of current window')
+    if not sid:
+        return
+    type_text("/exit", enter=True)
+
+    def close_later():
+        time.sleep(wait)
+        osascript(f'''tell application "iTerm2"
+    repeat with w in windows
+        repeat with t in tabs of w
+            repeat with s in sessions of t
+                if id of s is "{sid}" then
+                    close t
+                    return
+                end if
+            end repeat
+        end repeat
+    end repeat
+end tell''')
+
+    threading.Thread(target=close_later, daemon=True).start()
+
+
+_TERM_MARK = "user.deckTerminal"   # iTerm2 session variable that marks the split we opened
+
+# Closes the marked split in the front tab and answers "closed", or answers the tty of the
+# focused session ("/dev/ttys012") when there is no split to close.
+_TERM_CLOSE = f'''tell application "iTerm2"
+  set t to current tab of current window
+  repeat with s in sessions of t
+    set mark to ""
+    try
+      tell s to set mark to (variable named "{_TERM_MARK}") as text
+    end try
+    if mark is "1" then
+      close s
+      return "closed"
+    end if
+  end repeat
+  return tty of current session of t
+end tell'''
+
+# argv: fraction of the tab's height, folder to start in (or ""). Cuts the split under the
+# focused session, marks it and puts the cursor in it.
+_TERM_OPEN = f'''on run argv
+  set frac to (item 1 of argv) as real
+  set theDir to item 2 of argv
+  tell application "iTerm2"
+    set w to current window
+    set s to current session of current tab of w
+    tell s to set theNew to (split horizontally with same profile)
+    tell theNew to set variable named "{_TERM_MARK}" to "1"
+    -- Setting one pane's rows resizes the window, so set both: shrink the new pane first
+    -- (window never grows past the screen), grow the top back, then pin the exact bounds.
+    try
+      set theBounds to bounds of w
+      set total to (rows of s) + (rows of theNew)
+      set want to round (total * frac)
+      if want < 3 then set want to 3
+      set rows of theNew to want
+      set rows of s to (total - want)
+      set bounds of w to theBounds
+    end try
+    if theDir is not "" then tell theNew to write text "cd " & quoted form of theDir & " && clear"
+    tell theNew to select
+  end tell
+end run'''
+
+
+def _tty_cwd(tty: str) -> str:
+    """Working folder of whatever runs in the foreground of a tty (e.g. claude), or ""."""
+    ps = subprocess.run(["ps", "-t", tty.replace("/dev/", ""), "-o", "pid=,stat="],
+                        capture_output=True, text=True).stdout
+    pids = [pid for pid, stat in (line.split()[:2] for line in ps.splitlines() if line.strip()) if "+" in stat]
+    if not pids:
+        return ""
+    out = subprocess.run(["lsof", "-a", "-d", "cwd", "-Fn", "-p", pids[-1]], capture_output=True, text=True).stdout
+    return next((line[1:] for line in out.splitlines() if line.startswith("n")), "")
+
+
+def toggle_iterm_terminal(fraction: float = 0.2) -> None:
+    """One press opens a small shell under the focused iTerm session (same folder, the bottom
+    `fraction` of the tab) and focuses it; the next press in that tab closes it again."""
+    if frontmost_app() != "iTerm2":
+        return
+    r = subprocess.run(["osascript", "-e", _TERM_CLOSE], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip())
+    tty = r.stdout.strip()
+    if tty == "closed":
+        return
+    r = subprocess.run(["osascript", "-e", _TERM_OPEN, str(fraction), _tty_cwd(tty)], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip())
+

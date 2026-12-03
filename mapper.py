@@ -45,7 +45,8 @@ MODES = {
             "key2": ("Status", CLAUDE, lambda: mac.type_text("status?", enter=True)),
             "key3": ("Steps",  CLAUDE, lambda: mac.type_text("/smallsteps", enter=True)),
             "key4": ("Jump",   CLAUDE, lambda: mac.type_text("/spine-jump", enter=True)),
-            # key5-6: free
+            "key5": ("Close",  CLAUDE, lambda: mac.exit_and_close_iterm_tab()),   # /exit, wait, close the iTerm tab
+            "key6": ("Term",   CLAUDE, lambda: mac.toggle_iterm_terminal()),         # open / close a small shell under this session
         },
     },
     "button2": {
