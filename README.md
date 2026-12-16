@@ -33,7 +33,7 @@ the knobs do. The mapper starts in the mode named by `START_MODE`.
 
 | Button | Mode | Keys 1–6 | Knobs |
 |---|---|---|---|
-| 1 | Claude Code | Four typed phrases followed by Enter; keys 5–6 are free | Shared |
+| 1 | Claude Code | Ship / Color / Steps / Jump / Close / Term. Color toggles the session's color: a `/color` no other running session uses (plus a matching iTerm tab), then `/color default` | Shared |
 | 2 | Just Share | Copy / Paste / Screenshot area, then three global hotkeys of a share app (Ctrl+Cmd+C / V / S) | Shared |
 | 3 | Simulcast | Cues for the video-editing agent while recording, sent as Ctrl+Opt+1–6 (see below) | Shared |
 
