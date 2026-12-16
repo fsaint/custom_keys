@@ -35,7 +35,7 @@ the knobs do. The mapper starts in the mode named by `START_MODE`.
 |---|---|---|---|
 | 1 | Claude Code | Four typed phrases followed by Enter; keys 5–6 are free | Shared |
 | 2 | Just Share | Copy / Paste / Screenshot area, then three global hotkeys of a share app (Ctrl+Cmd+C / V / S) | Shared |
-| 3 | Editor (placeholder) | Split / Delete / Play / Undo / Redo / Export. Shortcuts are unverified guesses for CapCut | Own: see below |
+| 3 | Simulcast | Cues for the video-editing agent while recording, sent as Ctrl+Opt+1–6 (see below) | Shared |
 
 Shared knob behaviour, used by any mode that does not override it:
 
@@ -45,8 +45,16 @@ Shared knob behaviour, used by any mode that does not override it:
 | Small knob (knob 1) | Turn: Up / Down arrow. Press: Enter |
 | Small knob (knob 3) | Turn: scroll. Press: Option+Space |
 
-In Editor mode the big knob steps one frame (Left / Right) and plays or pauses on press, knob 1
-moves between cuts (Up / Down), and knob 3 zooms the timeline (Cmd+= / Cmd+-).
+Simulcast keys:
+
+| Key | Sends | Cue |
+|---|---|---|
+| 1 Take | Ctrl+Opt+1 | Take: press to start, press again to end |
+| 2 Direct | Ctrl+Opt+2 | Direction start / stop. Works inside a take; the take keeps going |
+| 3 Redo | Ctrl+Opt+3 | Starts a new take marked as a redo of the last one, ending the current take if one is open |
+| 4 Good | Ctrl+Opt+4 | Good take |
+| 5 Star | Ctrl+Opt+5 | Highlight: a moment worth featuring |
+| 6 Shot | Ctrl+Opt+6 | Screenshot onto the timeline |
 
 The tables:
 

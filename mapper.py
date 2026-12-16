@@ -35,7 +35,7 @@ HOLD = {
 # "press" / "turn" / "hold": optional per-mode knob overrides.
 CLAUDE = (217, 119, 87)
 SHARE = (13, 128, 120)
-EDIT = (120, 70, 190)
+CAST = (120, 70, 190)
 
 MODES = {
     "button1": {
@@ -62,23 +62,15 @@ MODES = {
         },
     },
     "button3": {
-        # Placeholder for a video editor. Shortcuts are CapCut guesses, NOT verified.
-        "name": "Editor",
+        # Simulcast: cues for the editing agent, sent while recording.
+        "name": "Simulcast",
         "keys": {
-            "key1": ("Split",  EDIT, lambda: mac.hotkey("cmd+b")),
-            "key2": ("Delete", EDIT, lambda: mac.hotkey("delete")),
-            "key3": ("Play",   EDIT, lambda: mac.hotkey("space")),
-            "key4": ("Undo",   EDIT, lambda: mac.hotkey("cmd+z")),
-            "key5": ("Redo",   EDIT, lambda: mac.hotkey("cmd+shift+z")),
-            "key6": ("Export", EDIT, lambda: mac.hotkey("cmd+e")),
-        },
-        "press": {
-            "knob2": lambda: mac.hotkey("space"),                               # play / pause
-        },
-        "turn": {
-            "knob1": lambda d: mac.hotkey("down" if d > 0 else "up"),           # next / previous cut
-            "knob2": lambda d: mac.hotkey("right" if d > 0 else "left"),        # step one frame
-            "knob3": lambda d: mac.hotkey("cmd+=" if d > 0 else "cmd+-"),       # zoom the timeline
+            "key1": ("Take",   CAST,           lambda: mac.hotkey("ctrl+opt+1")),  # press to start a take, again to end it
+            "key2": ("Direct", (200, 60, 60),  lambda: mac.hotkey("ctrl+opt+2")),  # direction start / stop; works inside a take
+            "key3": ("Redo",   (200, 120, 30), lambda: mac.hotkey("ctrl+opt+3")),  # new take marked as a redo of the last; ends any open take
+            "key4": ("Good",   (30, 150, 90),  lambda: mac.hotkey("ctrl+opt+4")),  # mark the take just finished as a keeper
+            "key5": ("Star",   (200, 150, 20), lambda: mac.hotkey("ctrl+opt+5")),  # highlight: a moment worth featuring
+            "key6": ("Shot",   (40, 110, 200), lambda: mac.hotkey("ctrl+opt+6")),  # screenshot onto the timeline
         },
     },
 }
