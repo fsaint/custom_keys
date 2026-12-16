@@ -3,9 +3,12 @@
 Keystrokes and scrolling need Accessibility permission for the app that runs
 this script (System Settings > Privacy & Security > Accessibility > your terminal).
 """
+import json
+import os
 import subprocess
 import threading
 import time
+from pathlib import Path
 
 import AppKit
 import Quartz
@@ -305,3 +308,126 @@ def toggle_iterm_terminal(fraction: float = 0.2) -> None:
     if r.returncode != 0:
         raise RuntimeError(r.stderr.strip())
 
+
+
+_COLOR_MARK = "user.deckColor"   # iTerm2 session variable: fallback state when Claude's color can't be read
+
+# Answers "<mark> <tty>" for the focused session, e.g. "1 /dev/ttys012" ("" mark if never set).
+_COLOR_SESSION = f'''tell application "iTerm2"
+  set s to current session of current window
+  set mark to ""
+  try
+    tell s to set mark to (variable named "{_COLOR_MARK}") as text
+  end try
+  return mark & " " & (tty of s)
+end tell'''
+
+_COLOR_SET_MARK = f'''on run argv
+  tell application "iTerm2" to tell current session of current window to set variable named "{_COLOR_MARK}" to (item 1 of argv)
+end run'''
+
+CLAUDE_DIR = Path.home() / ".claude"
+
+
+# The colors /color accepts, in the order the key hands them out, with the iTerm tab tint for each.
+CLAUDE_COLORS = {
+    "red": (200, 60, 60), "blue": (40, 110, 200), "green": (30, 150, 90), "yellow": (210, 180, 30),
+    "purple": (130, 80, 200), "orange": (220, 120, 30), "pink": (220, 90, 160), "cyan": (30, 170, 190),
+}
+
+
+def _transcript_color(sid: str) -> str:
+    """Last /color set in a session's transcript ({"type": "agent-color"} entries), or "default"."""
+    color = "default"
+    for transcript in (CLAUDE_DIR / "projects").glob(f"*/{sid}.jsonl"):
+        with open(transcript, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if '"agent-color"' in line:
+                    try:
+                        color = json.loads(line).get("agentColor") or "default"
+                    except ValueError:
+                        pass
+        break
+    return color
+
+
+def _session_id(pid: str) -> str | None:
+    try:
+        return json.loads((CLAUDE_DIR / "sessions" / f"{pid}.json").read_text())["sessionId"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def _claude_session(tty: str) -> tuple[str, str] | None:
+    """(pid, session id) of the Claude Code session in the foreground of `tty`, or None."""
+    ps = subprocess.run(["ps", "-t", tty.replace("/dev/", ""), "-o", "pid=,stat=,comm="],
+                        capture_output=True, text=True).stdout
+    for f in (line.split(None, 2) for line in ps.splitlines() if line.strip()):
+        if len(f) == 3 and "+" in f[1] and Path(f[2]).name == "claude":
+            sid = _session_id(f[0])
+            if sid:
+                return f[0], sid
+    return None
+
+
+def _colors_in_use(skip_pid: str = "") -> dict[str, int]:
+    """How many other live Claude Code sessions use each color."""
+    used: dict[str, int] = {}
+    for f in (CLAUDE_DIR / "sessions").glob("*.json"):
+        pid = f.stem
+        if not pid.isdigit() or pid == skip_pid:
+            continue
+        try:
+            os.kill(int(pid), 0)        # still running?
+        except ProcessLookupError:
+            continue
+        except PermissionError:
+            pass
+        sid = _session_id(pid)
+        if sid:
+            c = _transcript_color(sid)
+            if c != "default":
+                used[c] = used.get(c, 0) + 1
+    return used
+
+
+def _free_color(skip_pid: str = "") -> str:
+    """The first color no other session uses; if all are taken, the least used one."""
+    used = _colors_in_use(skip_pid)
+    return min(CLAUDE_COLORS, key=lambda c: used.get(c, 0))   # ties keep CLAUDE_COLORS order
+
+
+def toggle_claude_color() -> None:
+    """Toggle the color of the focused Claude Code session in iTerm. Reads the session's real
+    /color first: if it has one, types `/color default` and resets the tab; if not, picks a
+    color no other running session uses (the least used one if all are taken), types
+    `/color <it>` and tints the iTerm tab to match.
+
+    If the Claude session can't be found, falls back to a flag kept on the iTerm session."""
+    if frontmost_app() != "iTerm2":
+        return
+    r = subprocess.run(["osascript", "-e", _COLOR_SESSION], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip())
+    mark, tty = r.stdout.rstrip("\n").split(" ", 1)
+    session = _claude_session(tty)
+    if session:
+        colored = _transcript_color(session[1]) != "default"
+    else:
+        colored = mark == "1"
+    on = not colored
+    name = _free_color(session[0] if session else "") if on else "default"
+    subprocess.run(["osascript", "-e", _COLOR_SET_MARK, "1" if on else "0"], capture_output=True)
+    type_text(f"/color {name}", enter=True)
+    # iTerm2's tab-color escape, written straight to the session's tty so it reaches iTerm
+    # even while Claude Code owns the screen.
+    if on:
+        seq = "".join(f"\033]6;1;bg;{c};brightness;{v}\a"
+                      for c, v in zip(("red", "green", "blue"), CLAUDE_COLORS[name]))
+    else:
+        seq = "\033]6;1;bg;*;default\a"
+    try:
+        with open(tty, "w") as f:
+            f.write(seq)
+    except OSError:
+        pass   # the prompt bar still changed; only the tab tint is lost

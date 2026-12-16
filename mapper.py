@@ -42,7 +42,7 @@ MODES = {
         "name": "Claude Code",
         "keys": {
             "key1": ("Ship",   CLAUDE, lambda: mac.type_text("Commit, push, and deploy", enter=True)),
-            "key2": ("Status", CLAUDE, lambda: mac.type_text("status?", enter=True)),
+            "key2": ("Color",  CLAUDE, lambda: mac.toggle_claude_color()),           # color this session (prompt bar + tab), again to reset
             "key3": ("Steps",  CLAUDE, lambda: mac.type_text("/smallsteps", enter=True)),
             "key4": ("Jump",   CLAUDE, lambda: mac.type_text("/spine-jump", enter=True)),
             "key5": ("Close",  CLAUDE, lambda: mac.exit_and_close_iterm_tab()),   # /exit, wait, close the iTerm tab
